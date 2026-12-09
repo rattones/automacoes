@@ -545,6 +545,19 @@ html, body {
 .btn-expandir:hover { color: var(--text); }
 .btn-expandir.expandido { transform: rotate(90deg); }
 
+.grupo-projeto-row td {
+  background: var(--bg-card2);
+  border-top: 1px solid var(--border);
+  padding: .5rem 1rem;
+}
+.grupo-projeto-nome {
+  font-weight: 600; font-size: 12px; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--azul);
+}
+.grupo-projeto-contagem {
+  margin-left: .75rem; font-size: 11px; color: var(--text-muted);
+}
+
 .container-stats-row td {
   background: var(--bg-card2);
   padding: .75rem 1rem;

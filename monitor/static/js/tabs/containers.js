@@ -25,7 +25,8 @@ export async function carregarContainers(silencioso = false) {
   if (!dados) return;
 
   const ctnDados = dados.containers ?? {};
-  const containers = ctnDados.containers ?? [];
+  const comparar = (a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
+  const containers = [...(ctnDados.containers ?? [])].sort((a, b) => comparar(a.nome, b.nome));
   const stacks = ctnDados.stacks ?? [];
   ultimosContainers = containers;
 
@@ -42,7 +43,37 @@ export async function carregarContainers(silencioso = false) {
     return;
   }
 
-  $('#tbody-containers').innerHTML = containers.map(c => {
+  // Agrupa por projeto compose: projetos em ordem alfabética, containers
+  // avulsos (sem projeto) no fim. Dentro de cada grupo a ordem alfabética
+  // de `containers` é preservada.
+  const grupos = new Map();
+  containers.forEach(c => {
+    const projeto = c.compose_project || '';
+    if (!grupos.has(projeto)) grupos.set(projeto, []);
+    grupos.get(projeto).push(c);
+  });
+  const projetos = [...grupos.keys()].sort((a, b) => (!a) - (!b) || comparar(a, b));
+
+  $('#tbody-containers').innerHTML = projetos.map(projeto => {
+    const membros = grupos.get(projeto);
+    const rodando = membros.filter(c => c.estado === 'running').length;
+    const cabecalho = `<tr class="grupo-projeto-row">
+      <td colspan="6">
+        <span class="grupo-projeto-nome">${projeto ? esc(projeto) : 'Sem projeto'}</span>
+        <span class="grupo-projeto-contagem">${rodando}/${membros.length} rodando</span>
+      </td>
+    </tr>`;
+    return cabecalho + membros.map(c => linhaContainer(c, containerParaStack)).join('');
+  }).join('');
+
+  // Gauges são SVG com atributos próprios — precisam ser inicializados via
+  // setGauge() depois de inseridos no DOM (innerHTML não executa isso sozinho).
+  containers.forEach(c => {
+    if (c.stats?.cpu_pct != null) setGauge(`gauge-ctn-${c.id}`, c.stats.cpu_pct);
+  });
+}
+
+function linhaContainer(c, containerParaStack) {
     const badgeClass = {
       running:    'badge-running',
       exited:     'badge-stopped',
@@ -96,13 +127,6 @@ export async function carregarContainers(silencioso = false) {
     <tr class="container-stats-row${expandido ? '' : ' hidden'}" data-stats-de="${esc(c.nome)}">
       <td colspan="6">${renderizarStatsContainer(c.stats, idGauge)}</td>
     </tr>`;
-  }).join('');
-
-  // Gauges são SVG com atributos próprios — precisam ser inicializados via
-  // setGauge() depois de inseridos no DOM (innerHTML não executa isso sozinho).
-  containers.forEach(c => {
-    if (c.stats?.cpu_pct != null) setGauge(`gauge-ctn-${c.id}`, c.stats.cpu_pct);
-  });
 }
 
 function nivelClasse(pct) {

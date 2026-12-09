@@ -28,6 +28,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### 🔧 Melhorias
 
+#### 🖥️ Monitor Web do Servidor — Aba Containers
+- **Lista em ordem alfabética**: os containers passam a ser exibidos ordenados pelo nome (sem diferenciar maiúsculas/minúsculas e com ordenação numérica natural, ex.: `app2` antes de `app10`), em vez da ordem devolvida pelo `docker ps`
+- **Agrupamento por projeto**: os containers são agrupados pelo projeto Docker Compose (`com.docker.compose.project`), com um cabeçalho por grupo mostrando o nome do projeto e quantos containers estão rodando (ex.: `2/3 rodando`). Projetos em ordem alfabética; containers sem projeto ficam no grupo "Sem projeto", por último
+
 #### 🖥️ Monitor Web do Servidor — Aba Rede
 - **Alvo HTTP(S) informa só o host**: o modal de adicionar não pede mais `http://`/`https://` — agora tem campos separados de Host, Porta (opcional), Caminho (opcional) e um checkbox "Usar HTTPS (TLS)". Colar uma URL completa no campo Host também funciona (host, esquema e porta são extraídos automaticamente)
 - Itens da watchlist são guardados com `host`/`https`/`porta`/`caminho` separados; itens no formato antigo (`url` completa) continuam funcionando e são normalizados na resposta da API
