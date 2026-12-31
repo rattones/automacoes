@@ -9,6 +9,9 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### 🐛 Correções
 
+#### 🖥️ Monitor Web do Servidor
+- **Serviço travava com HTTPS**: o handshake TLS rodava na thread que aceita conexões, então um único cliente que conectasse sem enviar nada (comum em varreduras) deixava o painel sem responder, com o systemd ainda mostrando "active". O handshake agora acontece na thread de cada conexão, e conexões sem tráfego são encerradas após 30 s
+
 #### 🔄 Atualização do Servidor
 - **Autoremove registra o que fez**: o log dizia "Nenhum pacote desnecessário encontrado" sempre que o `apt autoremove` terminava sem erro, mesmo quando removia pacotes (ex.: headers de kernel antigo). Agora conta antes via `apt-get -s autoremove` e informa quantos pacotes foram removidos
 - **Limpeza de versões antigas do Node.js**: usava `nvm ls` com aliases, então tentava "remover" `system`, `lts/argon`…`lts/jod` e contava 11–12 remoções por semana. Agora usa `nvm ls --no-alias` e compara a versão atual de forma exata

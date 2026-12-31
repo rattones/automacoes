@@ -27,6 +27,7 @@ from flask import (
     Flask, render_template, request, session,
     redirect, url_for, jsonify
 )
+from werkzeug.serving import WSGIRequestHandler, make_server
 
 # ── Configuração ──────────────────────────────────────────────────────────────
 
@@ -945,6 +946,36 @@ cat "$LOG_FILE"
     return jsonify({"success": ok, "output": saida if ok else "", "erro": "" if ok else saida})
 
 
+# ── Servidor ──────────────────────────────────────────────────────────────────
+
+TIMEOUT_CONEXAO = 30  # segundos sem tráfego até descartar uma conexão
+
+
+class _HandlerComTimeout(WSGIRequestHandler):
+    """Encerra conexões ociosas, para clientes mudos não acumularem threads."""
+    timeout = TIMEOUT_CONEXAO
+
+
+def _criar_servidor(porta: int, ssl_context: ssl.SSLContext | None):
+    """
+    Cria o servidor com uma thread por conexão.
+
+    O Werkzeug aplica o TLS no socket de escuta, o que faz o handshake rodar
+    dentro do accept(), na thread principal: um único cliente que conecta e não
+    envia nada trava o serviço inteiro. Adiando o handshake para a primeira
+    leitura, ele acontece na thread da própria conexão, sujeito ao timeout.
+    """
+    servidor = make_server(
+        "0.0.0.0", porta, app,
+        threaded=True,
+        request_handler=_HandlerComTimeout,
+        ssl_context=ssl_context,
+    )
+    if ssl_context:
+        servidor.socket.do_handshake_on_connect = False
+    return servidor
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
@@ -952,4 +983,4 @@ if __name__ == "__main__":
     esquema = "https" if ssl_context else "http"
     logger.info(f"Monitor iniciando na porta {PORTA} ({esquema.upper()})...")
     logger.info(f"Acesse: {esquema}://0.0.0.0:{PORTA}")
-    app.run(host="0.0.0.0", port=PORTA, debug=False, ssl_context=ssl_context)
+    _criar_servidor(PORTA, ssl_context).serve_forever()
