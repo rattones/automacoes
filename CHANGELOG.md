@@ -25,6 +25,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### ✨ Novidades
 
 #### 🖥️ Monitor Web do Servidor — Aba Containers
+- **Ações por projeto**: o cabeçalho de cada projeto compose ganhou "Reiniciar todos", "Parar todos" e "Iniciar todos". A execução respeita a árvore de dependência (parar começa por quem depende; iniciar e reiniciar, pelas dependências), segue mesmo se um container falhar e informa quais falharam. Parar e reiniciar pedem confirmação
 - **Botão "Remover"** com modal de confirmação (`docker rm -f`, opção de remover também volumes anônimos com `-v`; volumes nomeados são preservados)
 - **Árvore de dependência**: a coleta passa a detectar dependências entre containers (`depends_on` do compose, `--link`, `network_mode: container:` e `volumes_from`). Ao remover um container com dependentes, a modal sugere remover também os que dependem dele (pré-marcados) e lista as dependências como opcionais. A remoção segue a ordem dependente → dependência e para na primeira falha. Deixar um dependente para trás exige confirmar duas vezes
 - Novo endpoint `POST /api/container/remove` e script `container_remove.sh`

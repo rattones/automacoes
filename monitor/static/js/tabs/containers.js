@@ -16,6 +16,10 @@ const expandidos = new Set();
 // dependências na modal de remoção.
 let ultimosContainers = [];
 
+// Projetos com ação em lote em andamento — os botões ficam desabilitados mesmo
+// que a tabela seja re-renderizada no meio da execução.
+const projetosOcupados = new Set();
+
 export async function carregarContainers(silencioso = false) {
   if (!silencioso) {
     $('#tbody-containers').innerHTML = '<tr><td colspan="6" class="loading-row">Carregando...</td></tr>';
@@ -61,6 +65,7 @@ export async function carregarContainers(silencioso = false) {
       <td colspan="6">
         <span class="grupo-projeto-nome">${projeto ? esc(projeto) : 'Sem projeto'}</span>
         <span class="grupo-projeto-contagem">${rodando}/${membros.length} rodando</span>
+        ${projeto ? botoesProjeto(projeto, membros) : ''}
       </td>
     </tr>`;
     return cabecalho + membros.map(c => linhaContainer(c, containerParaStack)).join('');
@@ -128,6 +133,61 @@ function linhaContainer(c, containerParaStack) {
       <td colspan="6">${renderizarStatsContainer(c.stats, idGauge)}</td>
     </tr>`;
 }
+
+// ── Ações em lote por projeto ────────────────────────────────────────────────
+
+const ACOES_PROJETO = {
+  restart: { rotulo: 'Reiniciar', alvo: () => true },
+  stop:    { rotulo: 'Parar',     alvo: c => c.estado !== 'exited' },
+  start:   { rotulo: 'Iniciar',   alvo: c => !['running', 'paused'].includes(c.estado) },
+};
+
+function botoesProjeto(projeto, membros) {
+  const botoes = Object.entries(ACOES_PROJETO).map(([acao, { rotulo, alvo }]) => {
+    const desabilitado = projetosOcupados.has(projeto) || !membros.some(alvo);
+    return `<button class="btn btn-ghost btn-sm" title="${rotulo} todos os containers do projeto"
+      onclick="acaoProjeto('${acao}', '${esc(projeto)}')"${desabilitado ? ' disabled' : ''}>${rotulo} todos</button>`;
+  }).join('');
+  return `<span class="grupo-projeto-acoes">${botoes}</span>`;
+}
+
+async function acaoProjeto(acao, projeto) {
+  if (projetosOcupados.has(projeto)) return;
+  const { rotulo, alvo } = ACOES_PROJETO[acao];
+  const nomes = ultimosContainers
+    .filter(c => c.compose_project === projeto && alvo(c))
+    .map(c => c.nome);
+  if (!nomes.length) return;
+  if (acao !== 'start' && !confirm(`${rotulo} ${nomes.length} container(es) do projeto "${projeto}"?\n\n${nomes.join('\n')}`)) return;
+
+  // Parar: quem depende vai primeiro. Iniciar/reiniciar: dependências primeiro.
+  const ordem = ordenarRemocao(nomes, mapaDependentes());
+  if (acao !== 'stop') ordem.reverse();
+
+  projetosOcupados.add(projeto);
+  const falhas = [];
+  try {
+    await carregarContainers(true);
+    toast(`${rotulo} projeto ${projeto}...`, 'aviso', 5000);
+    for (const container of ordem) {
+      const r = await api('/api/container/action', {
+        method: 'POST',
+        body: { action: acao, container }
+      });
+      if (!r?.success) falhas.push(`${container} (${r?.error || r?.erro || 'falha'})`);
+    }
+  } finally {
+    projetosOcupados.delete(projeto);
+  }
+
+  if (falhas.length) {
+    toast(`Erro em ${falhas.length} de ${ordem.length}: ${falhas.join('; ')}`, 'erro', 7000);
+  } else {
+    toast(`${acao} no projeto ${projeto}: OK (${ordem.length})`, 'ok');
+  }
+  await carregarContainers(true);
+}
+window.acaoProjeto = acaoProjeto;
 
 function nivelClasse(pct) {
   if (pct == null) return '';

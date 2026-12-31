@@ -557,6 +557,10 @@ html, body {
 .grupo-projeto-contagem {
   margin-left: .75rem; font-size: 11px; color: var(--text-muted);
 }
+.grupo-projeto-acoes {
+  display: inline-flex; flex-wrap: wrap; gap: .25rem;
+  margin-left: 1rem; vertical-align: middle;
+}
 
 .container-stats-row td {
   background: var(--bg-card2);

@@ -586,6 +586,7 @@ faz o servidor subir em HTTP puro.
 
 #### Aba Containers
 - Lista de containers Docker com estado e ações (start, stop, restart)
+- Agrupamento por projeto compose, com reiniciar, parar e iniciar todos os containers do projeto de uma vez (respeitando as dependências)
 - Uso de recursos por container (CPU, memória, swap, rede, disco) ao expandir a linha, via `docker stats --no-stream`
 - Atualização de imagem via `docker pull` + `compose up`
 
